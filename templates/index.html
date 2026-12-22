@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BlockFinance | Transaction Ledger</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <div class="brand">Block<span>Finance</span></div>
+  <p>Blockchain-based financial transaction ledger · Educational prototype</p>
+</header>
+<main>
+  <section class="summary">
+    <div class="tile"><small>Recorded transactions</small><strong>{{ transactions|length }}</strong></div>
+    <div class="tile"><small>Blocks in current session</small><strong>{{ blocks|length }}</strong></div>
+    <div class="tile"><small>Chain integrity</small><strong class="{{ 'good' if valid else 'bad' }}">{{ 'Valid' if valid else 'Invalid' }}</strong></div>
+  </section>
+
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}{% for category, message in messages %}
+      <div class="alert {{ category }}">{{ message }}</div>
+    {% endfor %}{% endif %}
+  {% endwith %}
+
+  <section class="panel">
+    <h2>Add a financial transaction</h2>
+    <form action="{{ url_for('add') }}" method="post">
+      <label>Sender<input name="sender" placeholder="e.g. Alice" required></label>
+      <label>Receiver<input name="receiver" placeholder="e.g. Bob" required></label>
+      <label>Amount (demo units)<input name="amount" type="number" min="0.01" step="0.01" placeholder="250.00" required></label>
+      <label>Reference / note<input name="reference" placeholder="Invoice or payment note"></label>
+      <button type="submit">Record transaction</button>
+    </form>
+  </section>
+
+  <section class="panel">
+    <div class="heading-row"><h2>Transaction history</h2><a class="verify" href="{{ url_for('verify') }}">Verify blockchain</a></div>
+    {% if transactions %}
+    <div class="table-wrap"><table>
+      <thead><tr><th>ID</th><th>Sender</th><th>Receiver</th><th>Amount</th><th>Reference</th><th>Created</th></tr></thead>
+      <tbody>{% for tx in transactions %}
+      <tr><td>{{ tx.id }}</td><td>{{ tx.sender }}</td><td>{{ tx.receiver }}</td><td>{{ "%.2f"|format(tx.amount) }}</td><td>{{ tx.reference or "—" }}</td><td>{{ tx.created_at }}</td></tr>
+      {% endfor %}</tbody>
+    </table></div>
+    {% else %}<p class="muted">No transactions yet. Add one above to get started.</p>{% endif %}
+  </section>
+
+  <section class="panel">
+    <h2>Blockchain explorer</h2>
+    <p class="muted">Each block stores a transaction, timestamp, previous block hash, and its own SHA-256 hash.</p>
+    {% for block in blocks %}
+    <article class="block">
+      <div class="block-top"><strong>Block #{{ block.index }}</strong><span>{{ block.timestamp }}</span></div>
+      <p><b>Data:</b> {{ block.transaction }}</p>
+      <p class="hash"><b>Previous hash:</b> {{ block.previous_hash }}</p>
+      <p class="hash"><b>Block hash:</b> {{ block.hash }}</p>
+    </article>
+    {% endfor %}
+  </section>
+  <p class="disclaimer">Demo only: this prototype does not connect to banks, move real money, provide encryption of account data, or meet financial/compliance requirements.</p>
+</main>
+</body>
+</html>
